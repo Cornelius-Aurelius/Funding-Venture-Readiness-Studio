@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Venture Forge – One-File Funding & Grant Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Chart.js for financial plots -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --bg: #050814;
+  --bg-panel: #0c1021;
+  --bg-panel-soft: #11162b;
+  --border: #273357;
+  --accent: #4cc9f0;
+  --accent-soft: #4361ee;
+  --text: #e5ecff;
+  --muted: #9caad6;
+  --danger: #ff6b6b;
+  --success: #4cd4a1;
+  --radius: 12px;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background: radial-gradient(circle at top, #111938 0, #050814 55%);
+  color:var(--text);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header {
+  padding:18px 5%;
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px);
+  position:sticky;
+  top:0;
+  z-index:999;
+  background:rgba(5,8,20,0.92);
+}
+h1 {
+  margin:0;
+  font-size:24px;
+}
+h1 span {
+  color:var(--accent);
+}
+#subtitle {
+  margin-top:4px;
+  color:var(--muted);
+  font-size:13px;
+}
+main {
+  max-width:1200px;
+  margin:0 auto;
+  padding:20px 16px 40px;
+}
+.panel {
+  background:linear-gradient(145deg, #0b1020, #070a16);
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+  padding:16px 18px 18px;
+  margin-bottom:20px;
+  box-shadow:0 18px 50px rgba(0,0,0,0.45);
+}
+.panel-header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:6px;
+}
+.panel-header h2 {
+  margin:0;
+  font-size:18px;
+}
+.panel-header small {
+  color:var(--muted);
+}
+label {
+  display:block;
+  font-size:12px;
+  text-transform:uppercase;
+  letter-spacing:0.08em;
+  color:var(--muted);
+  margin:12px 0 4px;
+}
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  width:100%;
+  padding:8px 10px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.08);
+  background:#050817;
+  color:var(--text);
+  font-size:14px;
+}
+textarea{ min-height:64px; resize:vertical; }
+input:focus,textarea:focus,select:focus {
+  outline:none;
+  border-color:var(--accent-soft);
+  box-shadow:0 0 0 1px rgba(76,201,240,0.2);
+}
+.row {
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+}
+.col-2 { flex:1 1 240px; }
+.col-3 { flex:1 1 180px; }
+
+.badge {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,0.1);
+  padding:2px 10px 3px;
+  font-size:11px;
+  color:var(--muted);
+}
+.badge span { font-size:13px; }
+
+button {
+  border-radius:999px;
+  border:1px solid var(--accent-soft);
+  background:linear-gradient(135deg,var(--accent-soft),var(--accent));
+  color:#050814;
+  padding:8px 16px;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+button.secondary {
+  background:transparent;
+  color:var(--text);
+  border-color:rgba(255,255,255,0.18);
+}
+button.danger {
+  background:linear-gradient(135deg,#ff6b6b,#f94144);
+  border-color:#f94144;
+  color:#050814;
+}
+button:disabled {
+  opacity:0.55;
+  cursor:default;
+}
+button:hover:not(:disabled) {
+  filter:brightness(1.05);
+}
+button.small{ padding:4px 10px;font-size:12px;}
+
+.chip-bar {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:6px;
+}
+.chip {
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:11px;
+  border:1px solid rgba(255,255,255,0.13);
+  cursor:pointer;
+  color:var(--muted);
+}
+.chip.active {
+  background:rgba(76,201,240,0.16);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+
+#tabs {
+  display:flex;
+  gap:8px;
+  margin-bottom:12px;
+  flex-wrap:wrap;
+}
+.tab-btn {
+  flex:0 0 auto;
+  padding:5px 12px;
+  border-radius:999px;
+  font-size:12px;
+  border:1px solid rgba(255,255,255,0.18);
+  cursor:pointer;
+  background:transparent;
+  color:var(--muted);
+}
+.tab-btn.active {
+  background:rgba(76,201,240,0.18);
+  border-color:var(--accent);
+  color:var(--accent);
+}
+.tab-section { display:none; }
+.tab-section.active { display:block; }
+
+#generatedText {
+  white-space:pre-wrap;
+  background:#050817;
+  padding:10px 12px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.1);
+  font-size:14px;
+  line-height:1.45;
+}
+#finSummary {
+  font-size:13px;
+  color:var(--muted);
+}
+.metric-pill {
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,0.12);
+  padding:3px 8px 4px;
+  font-size:11px;
+  margin-right:6px;
+}
+.metric-pill b {
+  color:var(--text);
+}
+footer {
+  text-align:center;
+  color:var(--muted);
+  font-size:11px;
+  padding:12px 0 18px;
+}
+@media (max-width:720px){
+  header { padding:14px 16px; }
+  main { padding:16px 10px 32px; }
+  h1 { font-size:20px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Venture Forge <span>• Funding Studio</span></h1>
+  <div id="subtitle">Single-file funding, grant & loan preparation environment. All client-side. Ready for investors today.</div>
+</header>
+
+<main>
+
+<!-- Venture Profile -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>1. Venture Profile</h2>
+    <small>Describe what you are funding.</small>
+  </div>
+
+  <div class="row">
+    <div class="col-2">
+      <label>Venture / Project Name</label>
+      <input id="v_name" type="text" placeholder="E.g. Aurora Health Analytics">
+    </div>
+    <div class="col-2">
+      <label>Sector</label>
+      <input id="v_sector" type="text" placeholder="Healthcare AI, Climate, Education, Fintech, NGO…">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-2">
+      <label>Stage</label>
+      <select id="v_stage">
+        <option>Idea / Concept</option>
+        <option>Prototype / MVP</option>
+        <option>Early Revenue</option>
+        <option>Growth</option>
+        <option>Non-profit / Research</option>
+      </select>
+    </div>
+    <div class="col-2">
+      <label>Primary Funding Type</label>
+      <select id="v_type">
+        <option>Grant</option>
+        <option>Equity Investment</option>
+        <option>Convertible Note / SAFE</option>
+        <option>Business Loan</option>
+        <option>Research Funding</option>
+      </select>
+    </div>
+  </div>
+
+  <label>One-sentence mission</label>
+  <input id="v_mission" type="text" placeholder="We use X to help Y achieve Z without W.">
+
+  <label>Problem you are solving</label>
+  <textarea id="v_problem" placeholder="Concrete pain points, who is affected, and what happens if nothing changes."></textarea>
+
+  <label>Your solution / product</label>
+  <textarea id="v_solution" placeholder="What you do, how it works, and why it is meaningfully better or cheaper."></textarea>
+
+  <label>Target users / customers / beneficiaries</label>
+  <input id="v_users" type="text" placeholder="E.g. mid-size clinics, local councils, university labs, low-income students…">
+
+  <div class="chip-bar" style="margin-top:10px;">
+    <div class="chip" data-preset="health">Health / MedTech</div>
+    <div class="chip" data-preset="climate">Climate / Energy</div>
+    <div class="chip" data-preset="edu">Education / Skills</div>
+    <div class="chip" data-preset="fin">Fintech / Inclusion</div>
+    <div class="chip" data-preset="gov">Gov / Public Sector</div>
+    <div class="chip" data-preset="ngo">Non-profit / Humanitarian</div>
+  </div>
+</section>
+
+<!-- Market & Impact -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>2. Market & Impact Snapshot</h2>
+    <small>Quantify why this matters.</small>
+  </div>
+
+  <div class="row">
+    <div class="col-3">
+      <label>Total Addressable Market (TAM, £/year)</label>
+      <input id="m_tam" type="number" min="0" placeholder="500000000">
+    </div>
+    <div class="col-3">
+      <label>Serviceable Market (SAM, £/year)</label>
+      <input id="m_sam" type="number" min="0" placeholder="150000000">
+    </div>
+    <div class="col-3">
+      <label>Target Share (SOM, £/year)</label>
+      <input id="m_som" type="number" min="0" placeholder="30000000">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-3">
+      <label>Year 3 annual revenue target (£)</label>
+      <input id="m_rev3" type="number" min="0" placeholder="1000000">
+    </div>
+    <div class="col-3">
+      <label>Year 3 active customers / users</label>
+      <input id="m_users3" type="number" min="0" placeholder="500">
+    </div>
+    <div class="col-3">
+      <label>Lives / units impacted per year</label>
+      <input id="m_impact" type="number" min="0" placeholder="20000">
+    </div>
+  </div>
+</section>
+
+<!-- Financial Model -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>3. Simple 3-Year Financial Model</h2>
+    <small>Enough for an investor or loan officer to understand scale & runway.</small>
+  </div>
+
+  <div class="row">
+    <div class="col-3">
+      <label>Funding sought (£)</label>
+      <input id="f_raise" type="number" min="0" placeholder="500000">
+    </div>
+    <div class="col-3">
+      <label>Monthly burn at full speed (£)</label>
+      <input id="f_burn" type="number" min="0" placeholder="40000">
+    </div>
+    <div class="col-3">
+      <label>Gross margin (%)</label>
+      <input id="f_margin" type="number" min="0" max="100" placeholder="65">
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-3">
+      <label>Year 1 revenue (£)</label>
+      <input id="f_rev1" type="number" min="0" placeholder="200000">
+    </div>
+    <div class="col-3">
+      <label>Year 2 revenue (£)</label>
+      <input id="f_rev2" type="number" min="0" placeholder="600000">
+    </div>
+    <div class="col-3">
+      <label>Year 3 revenue (£)</label>
+      <input id="f_rev3" type="number" min="0" placeholder="1200000">
+    </div>
+  </div>
+
+  <div style="margin-top:10px;">
+    <button class="small" onclick="updateFinancials()">Update model</button>
+    <button class="small secondary" onclick="resetFinancials()">Clear</button>
+  </div>
+
+  <div style="margin-top:10px;" id="finSummary"></div>
+  <canvas id="finChart" height="140" style="margin-top:12px;"></canvas>
+</section>
+
+<!-- Narrative Generator -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>4. Narrative & Pitch Generator</h2>
+    <small>Executive summary • 1-minute pitch • Loan / grant narrative.</small>
+  </div>
+
+  <div id="tabs">
+    <button class="tab-btn active" data-tab="t_exec">Executive Summary</button>
+    <button class="tab-btn" data-tab="t_pitch">1-Minute Pitch</button>
+    <button class="tab-btn" data-tab="t_grant">Grant / Loan Narrative</button>
+    <button class="tab-btn" data-tab="t_swot">SWOT Snapshot</button>
+  </div>
+
+  <div class="tab-section active" id="t_exec">
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Generates a concise, investor-style executive summary using the data above.
+    </p>
+  </div>
+  <div class="tab-section" id="t_pitch">
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Produces a 1-minute spoken pitch outline in plain English.
+    </p>
+  </div>
+  <div class="tab-section" id="t_grant">
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Focuses on outcomes, beneficiaries, and responsible use of funds.
+    </p>
+  </div>
+  <div class="tab-section" id="t_swot">
+    <p style="font-size:13px;color:var(--muted);margin-top:0;">
+      Auto-fills a quick SWOT summary from your inputs.
+    </p>
+  </div>
+
+  <div style="margin:8px 0 12px;">
+    <button onclick="generateNarrative()">Generate text</button>
+    <button class="secondary" onclick="copyNarrative()">Copy</button>
+    <button class="secondary" onclick="downloadMarkdown()">Download Markdown</button>
+  </div>
+
+  <div id="generatedText"></div>
+</section>
+
+<!-- Data Export / Persistence -->
+<section class="panel">
+  <div class="panel-header">
+    <h2>5. Save, Export & Local Privacy</h2>
+    <small>Everything runs in your browser. No server. No tracking.</small>
+  </div>
+
+  <p style="font-size:13px;color:var(--muted);">
+    Your data is stored locally in this browser via <b>localStorage</b>. You can export it as JSON,
+    clear it, or continue editing later.
+  </p>
+
+  <div style="margin-bottom:10px;">
+    <button class="secondary" onclick="downloadJSON()">Download JSON Snapshot</button>
+    <button class="danger" onclick="clearAll()">Clear local data</button>
+  </div>
+
+  <div id="persistenceStatus" style="font-size:12px;color:var(--muted);"></div>
+</section>
+
+</main>
+
+<footer>
+  Venture Forge • One-File Funding Studio • All calculations are estimates and non-binding.
+</footer>
+
+<script>
+// ---------- State ----------
+const fields = [
+ "v_name","v_sector","v_stage","v_type","v_mission","v_problem","v_solution","v_users",
+ "m_tam","m_sam","m_som","m_rev3","m_users3","m_impact",
+ "f_raise","f_burn","f_margin","f_rev1","f_rev2","f_rev3"
+];
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem("ventureForgeState");
+    if(!raw){ document.getElementById("persistenceStatus").innerText="No saved data yet."; return;}
+    const data = JSON.parse(raw);
+    fields.forEach(id=>{
+      if(document.getElementById(id) && data[id] !== undefined){
+        document.getElementById(id).value = data[id];
+      }
+    });
+    document.getElementById("persistenceStatus").innerText =
+      "Loaded from local storage. Last saved: "+(data._savedAt || "unknown");
+  }catch(e){
+    document.getElementById("persistenceStatus").innerText="Could not load saved data.";
+  }
+}
+function saveState(){
+  const data={};
+  fields.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) data[id]=el.value;
+  });
+  data._savedAt=new Date().toLocaleString();
+  localStorage.setItem("ventureForgeState",JSON.stringify(data));
+  document.getElementById("persistenceStatus").innerText =
+    "Auto-saved at "+data._savedAt+" (local only).";
+}
+fields.forEach(id=>{
+  const el=document.getElementById(id);
+  if(el) el.addEventListener("input",saveState);
+});
+loadState();
+
+// ---------- Presets ----------
+document.querySelectorAll(".chip").forEach(ch=>{
+  ch.addEventListener("click",()=>{
+    document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+    ch.classList.add("active");
+    const p=ch.dataset.preset;
+    if(p==="health"){
+      v_sector.value="Digital health / predictive analytics";
+      v_problem.value="Clinics drown in manual data entry and miss early warning signs that could prevent complications.";
+      v_solution.value="We provide an AI assistant that continuously analyses patient data streams and flags at-risk cases before they deteriorate.";
+    } else if(p==="climate"){
+      v_sector.value="Climate resilience / grid optimisation";
+      v_problem.value="Cities struggle to keep grids stable as renewables fluctuate, leading to outages and wasted energy.";
+      v_solution.value="We forecast demand and renewable generation in real-time, giving operators an optimisation layer that cuts waste and stabilises supply.";
+    } else if(p==="edu"){
+      v_sector.value="Education / skills intelligence";
+      v_problem.value="Young people lack personalised guidance on future-proof careers, especially in under-resourced schools.";
+      v_solution.value="We deliver a personalised skills navigator that links local opportunities, online courses, and employer demand.";
+    } else if(p==="fin"){
+      v_sector.value="Fintech / financial inclusion";
+      v_problem.value="Small businesses and underbanked individuals face opaque credit scoring and limited, expensive borrowing options.";
+      v_solution.value="We use alternative data to build transparent risk scores and match users with fair, affordable credit products.";
+    } else if(p==="gov"){
+      v_sector.value="GovTech / public service analytics";
+      v_problem.value="Local authorities hold fragmented datasets and cannot see where spend fails to improve outcomes.";
+      v_solution.value="We unify service data into a single analytics layer, helping teams identify what works, cut waste, and design better interventions.";
+    } else if(p==="ngo"){
+      v_sector.value="Humanitarian / non-profit intelligence";
+      v_problem.value="NGOs lack real-time insight on where needs are highest and where funds have the greatest impact.";
+      v_solution.value="We give operations teams a live, map-based view of needs, partners, and outcomes, optimising every pound deployed.";
+    }
+    saveState();
+  });
+});
+
+// ---------- Financials ----------
+let finChart=null;
+function resetFinancials(){
+  ["f_raise","f_burn","f_margin","f_rev1","f_rev2","f_rev3"].forEach(id=>{document.getElementById(id).value="";});
+  document.getElementById("finSummary").innerHTML="";
+  if(finChart){ finChart.destroy(); finChart=null; }
+  saveState();
+}
+function updateFinancials(){
+  const raise=Number(f_raise.value)||0;
+  const burn=Number(f_burn.value)||0;
+  const gm=(Number(f_margin.value)||0)/100;
+  const r1=Number(f_rev1.value)||0;
+  const r2=Number(f_rev2.value)||0;
+  const r3=Number(f_rev3.value)||0;
+
+  let runwayMonths = burn>0 ? raise/burn : 0;
+  const grossProfit3 = r3*gm;
+  const payback = (grossProfit3>0 && raise>0) ? raise/grossProfit3 : 0;
+
+  let html="";
+  html += `<div class="metric-pill"><b>Runway</b> ~ ${runwayMonths.toFixed(1)} months</div>`;
+  html += `<div class="metric-pill"><b>Gross margin</b> ${ (gm*100).toFixed(1)}%</div>`;
+  if(payback>0) html += `<div class="metric-pill"><b>Funding payback (Yr3 GP)</b> ~ ${payback.toFixed(1)} yrs</div>`;
+  document.getElementById("finSummary").innerHTML=html;
+
+  const ctx=document.getElementById("finChart").getContext("2d");
+  const data={
+    labels:["Year 1","Year 2","Year 3"],
+    datasets:[
+      {
+        label:"Revenue (£)",
+        data:[r1,r2,r3],
+        borderColor:"rgba(76,201,240,0.9)",
+        backgroundColor:"rgba(76,201,240,0.25)",
+        tension:0.25
+      },
+      {
+        label:"Gross Profit (£)",
+        data:[r1*gm,r2*gm,r3*gm],
+        borderColor:"rgba(72,239,128,0.9)",
+        backgroundColor:"rgba(72,239,128,0.18)",
+        tension:0.25
+      }
+    ]
+  };
+  if(finChart) finChart.destroy();
+  finChart = new Chart(ctx,{
+    type:"line",
+    data,
+    options:{
+      plugins:{legend:{labels:{color:"#e5ecff"}}},
+      scales:{
+        x:{ticks:{color:"#9caad6"},grid:{color:"rgba(255,255,255,0.02)"}},
+        y:{ticks:{color:"#9caad6"},grid:{color:"rgba(255,255,255,0.04)"}}
+      }
+    }
+  });
+  saveState();
+}
+
+// ---------- Tabs ----------
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    const target=btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    document.querySelectorAll(".tab-section").forEach(s=>s.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(target).classList.add("active");
+    generateNarrative(); // refresh text when switching
+  });
+});
+
+// ---------- Narrative Generation (template-based, deterministic) ----------
+function currentTabId(){
+  const active = document.querySelector(".tab-btn.active");
+  return active ? active.dataset.tab : "t_exec";
+}
+function sanitize(str){ return (str||"").trim(); }
+
+function generateNarrative(){
+  const name = sanitize(v_name.value) || "this venture";
+  const sector = sanitize(v_sector.value) || "its target sector";
+  const stage = v_stage.value;
+  const type = v_type.value;
+  const mission = sanitize(v_mission.value);
+  const problem = sanitize(v_problem.value);
+  const solution = sanitize(v_solution.value);
+  const users = sanitize(v_users.value) || "target users";
+
+  const tam = Number(m_tam.value)||0;
+  const sam = Number(m_sam.value)||0;
+  const som = Number(m_som.value)||0;
+  const rev3 = Number(m_rev3.value)||0;
+  const users3 = Number(m_users3.value)||0;
+  const impact = Number(m_impact.value)||0;
+
+  const raise=Number(f_raise.value)||0;
+  const burn=Number(f_burn.value)||0;
+  const gm=(Number(f_margin.value)||0)/100;
+  const r1=Number(f_rev1.value)||0;
+  const r2=Number(f_rev2.value)||0;
+  const r3=Number(f_rev3.value)||0;
+  const runwayMonths = burn>0 ? raise/burn : 0;
+  const grossProfit3=r3*gm;
+
+  const tab=currentTabId();
+  let text="";
+
+  if(tab==="t_exec"){
+    text += `${name} is a ${sector.toLowerCase()} initiative at the ${stage.toLowerCase()} stage, seeking ${type.toLowerCase()} support of approximately £${raise.toLocaleString()||"0"}.\n\n`;
+    if(mission) text += `Mission: ${mission}\n\n`;
+    if(problem) text += `Problem: ${problem}\n\n`;
+    if(solution) text += `Solution: ${solution}\n\n`;
+    if(users) text += `Primary users / beneficiaries: ${users}.\n\n`;
+    if(tam || sam || som){
+      text += `Market: estimated TAM £${tam.toLocaleString()||"0"}, SAM £${sam.toLocaleString()||"0"}, and near-term SOM of around £${som.toLocaleString()||"0"} per year.\n\n`;
+    }
+    if(r1 || r2 || r3){
+      text += `Financial trajectory (revenue): Year 1 £${r1.toLocaleString()||"0"}, Year 2 £${r2.toLocaleString()||"0"}, Year 3 £${r3.toLocaleString()||"0"}. `;
+      if(grossProfit3>0) text+=`At a gross margin of ${(gm*100||0).toFixed(1)}%, Year-3 gross profit is ~£${Math.round(grossProfit3).toLocaleString()}. `;
+      if(runwayMonths>0) text+=`Requested funding provides roughly ${runwayMonths.toFixed(1)} months of runway at the planned burn rate.\n\n`;
+      else text+="\n\n";
+    }
+    if(impact){
+      text += `Impact: at scale, the project can positively affect around ${impact.toLocaleString()} people / units per year, while serving roughly ${users3.toLocaleString()||"0"} active users by Year 3.\n`;
+    }
+  } else if(tab==="t_pitch"){
+    text += `Hi, I'm presenting ${name}. `;
+    text += `We operate in ${sector.toLowerCase()} and are currently at the ${stage.toLowerCase()} stage.\n\n`;
+    if(problem) text += `Today, ${problem} `;
+    if(solution) text += `Our solution is ${solution}\n\n`;
+    if(users) text += `We focus on ${users}, initially.\n\n`;
+    if(som) text += `Near-term, we are targeting a serviceable market of around £${som.toLocaleString()} per year, within a wider TAM of roughly £${tam.toLocaleString()||"0"}.\n\n`;
+    if(r3) text += `In three years we aim to reach annual revenue of about £${r3.toLocaleString()}, with a gross margin of ${(gm*100||0).toFixed(1)}%.\n\n`;
+    if(raise) text += `Today, we are seeking £${raise.toLocaleString()} in ${type.toLowerCase()} to fund product, team and go-to-market, giving us around ${runwayMonths.toFixed(1)||"0"} months of runway.\n\n`;
+    text += `If we execute, ${name} becomes a scalable, defensible platform in ${sector.toLowerCase()} with measurable impact and a clear path to follow-on funding or sustainable operations.`;
+  } else if(tab==="t_grant"){
+    text += `${name} requests £${raise.toLocaleString()||"0"} in ${type.toLowerCase()} to address the following challenge:\n\n`;
+    if(problem) text += `Need: ${problem}\n\n`;
+    if(solution) text += `Proposed intervention: ${solution}\n\n`;
+    if(users) text += `Primary beneficiaries: ${users}.\n\n`;
+    if(impact) text += `Expected outcomes: at scale, the programme can reach approximately ${impact.toLocaleString()} people / units per year, with around ${users3.toLocaleString()||"0"} active users by Year 3.\n\n`;
+    if(r1 || r2 || r3) text += `Financial sustainability: revenue is projected to grow from £${r1.toLocaleString()||"0"} in Year 1 to £${r3.toLocaleString()||"0"} in Year 3, reducing dependence on grant funding over time.\n\n`;
+    text += `Governance: funds will be deployed to product development, evidence collection, and a lean, accountable delivery team, with clear reporting against milestones agreed with the funder or lender.`;
+  } else if(tab==="t_swot"){
+    text += `Strengths:\n- Clear mission: ${mission || "well-defined mission focused on a specific, underserved problem."}\n- Distinctive solution in ${sector.toLowerCase()} with early traction potential.\n- Lean financial plan aiming for £${r3.toLocaleString()||"0"} revenue by Year 3.\n\n`;
+    text += `Weaknesses:\n- Stage: ${stage.toLowerCase()} implies execution and hiring risk.\n- Dependence on external ${type.toLowerCase()} to unlock roadmap.\n\n`;
+    text += `Opportunities:\n- Market size: TAM ~£${tam.toLocaleString()||"0"}, with SOM ~£${som.toLocaleString()||"0"} in the near term.\n- Impact: ability to reach ~${impact.toLocaleString()||"0"} people / units per year at scale.\n\n`;
+    text += `Threats:\n- Competing solutions may enter the ${sector.toLowerCase()} space.\n- Regulatory or procurement barriers in working with ${users || "target users"}.\n- Macroeconomic conditions affecting funding availability or customer budgets.`;
+  }
+
+  generatedText.textContent=text;
+  return text;
+}
+
+function copyNarrative(){
+  const txt=generatedText.textContent;
+  if(!txt){alert("Nothing to copy yet. Click Generate first.");return;}
+  navigator.clipboard.writeText(txt).then(()=>{alert("Text copied to clipboard.");});
+}
+
+function aggregateData(){
+  const data={};
+  fields.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) data[id]=el.value;
+  });
+  data.generatedText=generatedText.textContent||"";
+  data._exportedAt=new Date().toISOString();
+  return data;
+}
+
+function downloadJSON(){
+  const data=aggregateData();
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="venture_forge_snapshot.json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function downloadMarkdown(){
+  const txt=generateNarrative();
+  const name=sanitize(v_name.value)||"venture";
+  const md = `# ${name} – Generated Narrative\n\n${txt}\n`;
+  const blob=new Blob([md],{type:"text/markdown"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=`${name.replace(/[^a-z0-9]+/gi,"_").toLowerCase()}_narrative.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function clearAll(){
+  if(!confirm("Clear all local venture data? This cannot be undone.")) return;
+  localStorage.removeItem("ventureForgeState");
+  fields.forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value="";
+  });
+  generatedText.textContent="";
+  if(finChart){finChart.destroy();finChart=null;}
+  finSummary.innerHTML="";
+  document.getElementById("persistenceStatus").innerText="Local data cleared.";
+}
+
+// initial narrative
+generateNarrative();
+</script>
+
+</body>
+</html>
